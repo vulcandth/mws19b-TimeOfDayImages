@@ -2,27 +2,43 @@
     Name: Matthew Schueder
     Course: COP4813 - Web Applications Programming
     Instructor: Dr. Ahsan Abdullah
-    Assignment 2: Time of Day
+    Assignment 3: Time-Based Image Display Webpage
 -->
+<!DOCTYPE html>
 <html>
     <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Assignment 3: Time-Based Image Display Webpage</title>
         <!-- Internal CSS stylesheet -->
         <style>
             body {
                 background-color: lightblue;
                 text-align: center;
             }
+            figure {
+                margin: 1rem auto; 
+                max-width: min(100%, 1000px);
+                text-align: center;
+            }
+            figure > img {
+                display: block;
+                margin: 0 auto;
+                max-width: 100%;
+                height: auto;
+            }
+            figcaption {margin-top: 0.5rem; font-style: italic;}
         </style>
     </head>
     <body>
         <!-- Main heading -->
-        <h1>Assignment 2: Time of Day</h1>
+        <h1>Assignment 3: Time-Based Image Display Webpage</h1>
         <!-- Subheading -->
         <h2>Welcome to my dynamic webpage!</h2>
         <!-- Paragraph -->
         <p>My Name is Matthew Schueder.
             <br>
-            This is my first <b><i>dynamic</i></b> web page in this course.
+            This is my third <b><i>dynamic</i></b> web page in this course.
             <br>
             I am excited to learn more about web development!
             <br>
@@ -30,25 +46,112 @@
             <br>
             I am pursuing a BA in Computer Science.
         </p>
+        <!-- Image container -->
+        <figure>
+            <img 
+            id="timeImage"
+            src="images/sunrise.png"
+            alt="Morning scene"
+            width="1536"
+            height="1024"
+            style="max-width:100%; height:auto; border-radius:8px;"
+            >
+            <figcaption id="imageCaption" style="margin-top:0.5rem; font-style:italic;">
+                Morning (6am-12pm)
+            </figcaption>
+        </figure>
+        <p id="perceivedTime" aria-live="polite" style="font-weight:bold;"></p>
+        <hr>
+        <details>
+            <summary>Debug: Override time for testing</summary>
+            <label>
+                Use manual time:
+                <input type="checkbox" id="debugToggle">
+            </label>
+            <label style="margin-left:1rem;">
+                Time
+                <input type="time" id="debugTime" value="09:00">
+            </label>
+            <button id="applyDebug" type="button">Apply</button>
+            <button id="clearDebug" type="button">Clear</button>
+            <p style="font-size:0.9rem;">When enabled, the page uses the selected time instead of your system clock.</p>
+        </details>
         <script>
-        // Get the current hour (0-23)
-        let hour = new Date().getHours();
+        (function () {
+            // Find the elements.
+            const timeImageElement = document.getElementById('timeImage');
+            const imageCaptionElement = document.getElementById('imageCaption');
+            const perceivedTimeElement = document.getElementById('perceivedTime');
+            const debugToggleElement = document.getElementById('debugToggle');
+            const debugTimeElement = document.getElementById('debugTime');
+            const applyDebugElement = document.getElementById('applyDebug');
+            const clearDebugElement = document.getElementById('clearDebug');
 
-        // background color to change based on time period.
-        if (hour >= 6 && hour < 12) {
-            // Morning (6am–12pm):
-            document.body.style.backgroundColor = "lightyellow";
-        } else if (hour >= 12 && hour < 18) {
-            // Afternoon (12pm–6pm):
-            document.body.style.backgroundColor = "lightblue";
-        } else if (hour >= 18 && hour < 21) {
-            // Evening (6pm–9pm):
-            document.body.style.backgroundColor = "orange";
-        } else {
-            // Night (9pm–6am):
-            document.body.style.backgroundColor = "darkblue";
-            document.body.style.color = "white"; // keep the text readable.
-        }
+            // Return a Date that represents the "perceived" time.
+            // If debug is on, we keep today's date but override hours/minutes.
+            function getPerceivedDate() {
+            const new_date = new Date();
+            if (debugToggleElement && debugToggleElement.checked) {
+                const [hh, mm] = (debugTimeElement?.value || '09:00').split(':').map(Number);
+                new_date.setHours(hh, mm || 0, 0, 0);
+            }
+            return new_date;
+            }
+
+            // Update the page (background, image, caption, perceived clock)
+            function updateView() {
+            const new_date = getPerceivedDate();
+            const hour = new_date.getHours();
+
+            // Update the perceived time
+            perceivedTimeElement.textContent = `Perceived time: ${new_date.toLocaleString()}`;
+
+            // Decide which timeframe we’re in and which image to show
+            let timeframe, image_path;
+
+            if (hour >= 6 && hour < 12) {
+                // Morning (6am–12pm):
+                timeframe = 'Morning (6am-12pm)';
+                image_path = 'images/sunrise.png';
+                document.body.style.backgroundColor = 'lightyellow';
+                document.body.style.color = 'initial';
+            } else if (hour >= 12 && hour < 18) {
+                // Afternoon (12pm–6pm):
+                timeframe = 'Afternoon (12pm-6pm)';
+                image_path = 'images/afternoon.png';
+                document.body.style.backgroundColor = 'lightblue';
+                document.body.style.color = 'initial';
+            } else {
+                // Evening/Night (6pm–6am):
+                timeframe = 'Evening/Night (6pm-6am)';
+                image_path = 'images/night.png';
+                document.body.style.backgroundColor = 'darkblue';
+                document.body.style.color = 'white';
+            }
+
+            // Apply image and caption
+            timeImageElement.src = image_path;
+            timeImageElement.alt = `${timeframe} scene`;
+            imageCaptionElement.textContent = timeframe;
+            }
+
+            // Add listener for apply button.
+            if (applyDebugElement) applyDebugElement.addEventListener('click', updateView);
+            // Add listener for the clear button.
+            if (clearDebugElement) clearDebugElement.addEventListener('click', () => {
+            if (debugToggleElement) debugToggleElement.checked = false;
+            updateView();
+            });
+
+            // Keep the clock fresh when not overridden
+            setInterval(() => {
+            // and we only tick if we’re using system time.
+            if (!debugToggleElement || !debugToggleElement.checked) updateView();
+            }, 60 * 1000);
+
+            // Initial render
+            updateView();
+        })();
         </script>
     </body>
 </html>
